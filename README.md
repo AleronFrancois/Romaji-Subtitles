@@ -1,1 +1,1 @@
-### Romaji Subtile Extension
+### Romaji Subtitle Extension
