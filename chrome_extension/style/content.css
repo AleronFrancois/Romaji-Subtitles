@@ -1,0 +1,46 @@
+.romaji-subs-box {
+  display: none;
+  position: fixed;
+  z-index: 2147483647;
+  transform: translateX(-50%);
+  pointer-events: none;
+  text-align: center;
+}
+
+.romaji-subs-cue {
+  color: var(--rs-color, #fff);
+  font-family: "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  font-weight: var(--rs-weight, 600);
+  line-height: 1.35;
+}
+
+.romaji-subs-cue + .romaji-subs-cue {
+  margin-top: 0.35em;
+}
+
+.romaji-subs-cue span {
+  white-space: pre-line;
+  padding: 0.05em 0.35em;
+  border-radius: 0.15em;
+  background: var(--rs-bg, rgba(0, 0, 0, 0.6));
+  -webkit-text-stroke: var(--rs-outline, 0) var(--rs-outline-color, #000);
+  paint-order: stroke fill;
+  text-shadow: 0 0 0.1em var(--rs-outline-color, #000);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.romaji-subs-toast {
+  display: none;
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  z-index: 2147483647;
+  transform: translateX(-50%);
+  pointer-events: none;
+  padding: 6px 14px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font: 600 15px/1.4 "Noto Sans", Arial, sans-serif;
+}

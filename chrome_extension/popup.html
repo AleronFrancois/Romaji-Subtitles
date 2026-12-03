@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Romaji Subtitles</title>
+  <link rel="stylesheet" href="content.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+
+  <!-- ============================================================ main screen -->
+  <div id="main-screen">
+    <h1>Romaji Subtitles</h1>
+
+    <section>
+      <p id="status">No subtitle file loaded yet.</p>
+      <label class="file-button">
+        Choose .srt file
+        <input type="file" id="file" accept=".srt">
+      </label>
+      <a href="#" id="open-tab">File picker closing this popup? Open it in a tab</a>
+    </section>
+
+    <section>
+      <label class="check">
+        <input type="checkbox" id="enabled"> Show romaji
+      </label>
+
+      <div class="timing">
+        <span>Timing <output id="offset-value"></output></span>
+        <div class="buttons">
+          <button data-step="-0.5">&minus;0.5 s</button>
+          <button data-step="-0.1">&minus;0.1 s</button>
+          <button id="reset-offset">Reset</button>
+          <button data-step="0.1">+0.1 s</button>
+          <button data-step="0.5">+0.5 s</button>
+        </div>
+      </div>
+
+      <p class="hint">
+        + shows each line later, &minus; earlier. While watching:
+        <kbd>Alt</kbd>+<kbd>[</kbd> / <kbd>Alt</kbd>+<kbd>]</kbd> nudge the timing,
+        <kbd>Alt</kbd>+<kbd>R</kbd> hides or shows the romaji.
+      </p>
+    </section>
+
+    <button id="open-settings" class="primary wide">Subtitle settings</button>
+  </div>
+
+  <!-- ============================================================ subtitle settings screen -->
+  <div id="settings-screen" hidden>
+    <header class="screen-header">
+      <button id="back" class="back">&larr; Back</button>
+      <h1>Subtitle settings</h1>
+    </header>
+
+    <div id="preview">
+      <div class="romaji-subs-cue"><span>Ima no kimi wa dotchi na no ka na?</span></div>
+    </div>
+
+    <div class="grid two">
+      <label class="slider">
+        <span>Text size <output id="size-value"></output></span>
+        <input type="range" id="size" min="50" max="200" step="5">
+      </label>
+      <label class="slider">
+        <span>Height <output id="bottom-value"></output></span>
+        <input type="range" id="bottom" min="0" max="60" step="1">
+      </label>
+      <label class="slider">
+        <span>Boldness <output id="weight-value"></output></span>
+        <input type="range" id="weight" min="300" max="900" step="100">
+      </label>
+      <label class="slider">
+        <span>Outline <output id="outline-value"></output></span>
+        <input type="range" id="outline" min="0" max="10" step="1">
+      </label>
+    </div>
+
+    <div class="grid three swatches">
+      <label class="swatch">
+        <input type="color" id="color">
+        <span>Text color</span>
+      </label>
+      <label class="swatch">
+        <input type="color" id="outlineColor">
+        <span>Outline color</span>
+      </label>
+      <label class="swatch bg-only">
+        <input type="color" id="bgColor">
+        <span>Background color</span>
+      </label>
+    </div>
+
+    <div class="grid two">
+      <label class="check">
+        <input type="checkbox" id="background"> Background box
+      </label>
+      <label class="slider bg-only">
+        <span>Opacity <output id="bgOpacity-value"></output></span>
+        <input type="range" id="bgOpacity" min="0" max="100" step="5">
+      </label>
+    </div>
+
+    <footer class="actions">
+      <button id="reset-look">Reset to defaults</button>
+      <span id="apply-status"></span>
+      <button id="apply" class="primary">Apply</button>
+    </footer>
+  </div>
+
+  <script src="settings.js"></script>
+  <script src="srt.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
