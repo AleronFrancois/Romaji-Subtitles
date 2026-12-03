@@ -51,8 +51,8 @@ async function ensurePageScript() {
   }
 
   const inject = async (target) => {
-    await chrome.scripting.insertCSS({ target, files: ["content.css"] });
-    await chrome.scripting.executeScript({ target, files: ["settings.js", "content.js"] });
+    await chrome.scripting.insertCSS({ target, files: ["style/content.css"] });
+    await chrome.scripting.executeScript({ target, files: ["js/settings.js", "js/content.js"] });
   };
   try {
     await inject({ tabId: tab.id, allFrames: true });
