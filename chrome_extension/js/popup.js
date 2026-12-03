@@ -70,18 +70,56 @@ async function saveSettings(settings) {
 
 // ---------------------------------------------------------------- main screen
 
+// Kana or kanji anywhere in the file means it still needs turning into romaji.
+const JAPANESE = /[ぁ-ゖァ-ヺ一-鿿]/;
+let romajiDownload = null;            // object URL of the last romaji .srt made here
+
 $("file").addEventListener("change", async (event) => {
   const file = event.target.files[0];
   if (!file) return;
-  const cues = parseSrt(await file.text());
+  event.target.value = "";
+  let name = file.name;
+  let text = await file.text();
+
+  if (JAPANESE.test(text)) {
+    $("file").disabled = true;
+    $("status").textContent = `Converting ${name} to romaji. The first file takes a few seconds while the dictionary loads.`;
+    try {
+      const { convertJapaneseSrt } = await import(chrome.runtime.getURL("js/romaji/index.js"));
+      const result = await convertJapaneseSrt(text);
+      text = result.srt;
+      name = name.replace(/(\.romaji)?\.srt$/i, "") + ".romaji.srt";
+      offerDownload(name, text);
+      if (result.leftovers.length) {
+        console.warn("Lines that still contain Japanese the dictionary couldn't read:", result.leftovers);
+      }
+    } catch (err) {
+      console.error(err);
+      $("status").textContent = `Couldn't convert ${file.name}: ${err.message || err}`;
+      return;
+    } finally {
+      $("file").disabled = false;
+    }
+  }
+
+  const cues = parseSrt(text);
   if (!cues.length) {
     $("status").textContent = `No subtitles found in ${file.name}.`;
     return;
   }
-  await chrome.storage.local.set({ subs: { name: file.name, cues } });
-  event.target.value = "";
+  await chrome.storage.local.set({ subs: { name, cues } });
+  showSubs({ name, cues });
   ensurePageScript();
 });
+
+function offerDownload(name, text) {
+  if (romajiDownload) URL.revokeObjectURL(romajiDownload);
+  romajiDownload = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+  const link = $("save-romaji");
+  link.href = romajiDownload;
+  link.download = name;
+  link.hidden = false;
+}
 
 $("open-tab").addEventListener("click", (event) => {
   event.preventDefault();
