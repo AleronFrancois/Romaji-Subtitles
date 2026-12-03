@@ -3,6 +3,12 @@
   "name": "Romaji Subtitles",
   "version": "0.4.0",
   "description": "Shows romaji subtitles from your own .srt file on top of Netflix and Crunchyroll videos.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "permissions": ["storage", "scripting"],
   "host_permissions": [
     "https://www.netflix.com/*",
@@ -18,7 +24,13 @@
   },
   "action": {
     "default_title": "Romaji Subtitles",
-    "default_popup": "popup.html"
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
   },
   "content_scripts": [
     {

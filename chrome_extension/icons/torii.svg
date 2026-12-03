@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Romaji Subtitles torii</title>
+  <!-- Art sits in the central 96x96 with 16 px transparent padding, per Chrome's icon guidance. -->
+  <g transform="translate(16 16) scale(0.75)">
+    <!-- pillars, slightly splayed -->
+    <path fill="#E2462C" d="M32 36h15l-1 86H29z"/>
+    <path fill="#E2462C" d="M81 36h15l3 86H82z"/>
+    <!-- nuki (lower beam) and gakuzuka (centre strut) -->
+    <rect fill="#E2462C" x="14" y="58" width="100" height="12" rx="1.5"/>
+    <rect fill="#E2462C" x="57" y="36" width="14" height="24"/>
+    <!-- shimaki -->
+    <rect fill="#E2462C" x="18" y="30" width="92" height="10"/>
+    <!-- kasagi (top beam, upswept ends) -->
+    <path fill="#B52A18" d="M2 6Q64 24 126 6L123 22Q64 36 5 22Z"/>
+  </g>
+</svg>
