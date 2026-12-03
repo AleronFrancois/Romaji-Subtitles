@@ -12,6 +12,10 @@
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
   },
+  "background": {
+    "service_worker": "js/background.js",
+    "type": "module"
+  },
   "action": {
     "default_title": "Romaji Subtitles",
     "default_popup": "popup.html"

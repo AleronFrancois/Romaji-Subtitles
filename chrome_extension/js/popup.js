@@ -71,35 +71,21 @@ async function saveSettings(settings) {
 // ---------------------------------------------------------------- main screen
 
 // Kana or kanji anywhere in the file means it still needs turning into romaji.
+// That happens in the background worker (background.js), so it carries on even if this
+// popup closes; the result arrives through storage like any other subtitle file.
 const JAPANESE = /[ぁ-ゖァ-ヺ一-鿿]/;
-let romajiDownload = null;            // object URL of the last romaji .srt made here
+let romajiDownload = null;            // object URL of the last romaji .srt made
 
 $("file").addEventListener("change", async (event) => {
   const file = event.target.files[0];
   if (!file) return;
   event.target.value = "";
-  let name = file.name;
-  let text = await file.text();
+  const text = await file.text();
 
   if (JAPANESE.test(text)) {
-    $("file").disabled = true;
-    $("status").textContent = `Converting ${name} to romaji. The first file takes a few seconds while the dictionary loads.`;
-    try {
-      const { convertJapaneseSrt } = await import(chrome.runtime.getURL("js/romaji/index.js"));
-      const result = await convertJapaneseSrt(text);
-      text = result.srt;
-      name = name.replace(/(\.romaji)?\.srt$/i, "") + ".romaji.srt";
-      offerDownload(name, text);
-      if (result.leftovers.length) {
-        console.warn("Lines that still contain Japanese the dictionary couldn't read:", result.leftovers);
-      }
-    } catch (err) {
-      console.error(err);
-      $("status").textContent = `Couldn't convert ${file.name}: ${err.message || err}`;
-      return;
-    } finally {
-      $("file").disabled = false;
-    }
+    showConverting(file.name);
+    chrome.runtime.sendMessage({ type: "romaji-convert", name: file.name, text });
+    return;
   }
 
   const cues = parseSrt(text);
@@ -107,18 +93,41 @@ $("file").addEventListener("change", async (event) => {
     $("status").textContent = `No subtitles found in ${file.name}.`;
     return;
   }
-  await chrome.storage.local.set({ subs: { name, cues } });
-  showSubs({ name, cues });
+  await chrome.storage.local.set({ subs: { name: file.name, cues } });
   ensurePageScript();
 });
 
-function offerDownload(name, text) {
-  if (romajiDownload) URL.revokeObjectURL(romajiDownload);
-  romajiDownload = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+function showConverting(name) {
+  $("status").textContent = `Converting ${name} to romaji. The first file takes a few seconds while the dictionary loads.`;
+}
+
+function offerDownload(last) {
   const link = $("save-romaji");
+  if (romajiDownload) URL.revokeObjectURL(romajiDownload);
+  romajiDownload = null;
+  link.hidden = !last;
+  if (!last) return;
+  romajiDownload = URL.createObjectURL(new Blob([last.srt], { type: "text/plain;charset=utf-8" }));
   link.href = romajiDownload;
-  link.download = name;
-  link.hidden = false;
+  link.download = last.name;
+}
+
+chrome.storage.local.get(["converting", "convertError", "lastRomaji"], (data) => {
+  offerDownload(data.lastRomaji);
+  if (data.converting) showConverting(data.converting);
+  else if (data.convertError) showConvertError(data.convertError);
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local") return;
+  if (changes.lastRomaji) offerDownload(changes.lastRomaji.newValue);
+  if (changes.converting?.newValue) showConverting(changes.converting.newValue);
+  if (changes.convertError?.newValue) showConvertError(changes.convertError.newValue);
+  if (changes.subs && changes.converting && !changes.converting.newValue) ensurePageScript();
+});
+
+function showConvertError(error) {
+  $("status").textContent = `Couldn't convert ${error.name}: ${error.message}`;
 }
 
 $("open-tab").addEventListener("click", (event) => {
