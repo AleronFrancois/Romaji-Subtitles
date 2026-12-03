@@ -36,3 +36,4 @@ function toSeconds(text) {
 }
 
 if (typeof module !== "undefined") module.exports = { parseSrt };
+globalThis.parseSrt = parseSrt;       // so the background worker can use it after importing this file
