@@ -1,12 +1,15 @@
 :root {
   color-scheme: dark;
-  --bg: #18181b;
-  --panel: #232327;
-  --border: #33333a;
-  --text: #e4e4e7;
-  --muted: #9a9aa3;
-  --accent: #3b82f6;
-  --accent-hover: #2f6fdc;
+  --bg: #18161a;
+  --panel: #262126;
+  --border: #3a2f31;
+  --text: #ece6e6;
+  --muted: #a89c9d;
+  /* The torii red from the icon, shared with the word panel on the video page. */
+  --accent: #e2462c;
+  --accent-hover: #c93a22;
+  --accent-light: #ff8a6e;
+  --blue: #60a5fa;
 }
 
 [hidden] {
@@ -19,7 +22,10 @@ body {
   padding: 14px 16px 16px;
   font: 14px/1.45 system-ui, "Noto Sans", Arial, sans-serif;
   color: var(--text);
-  background: var(--bg);
+  background:
+    linear-gradient(180deg, rgba(226, 70, 44, 0.22) 0, rgba(226, 70, 44, 0) 120px) no-repeat,
+    var(--bg);
+  border-top: 4px solid var(--accent);
   accent-color: var(--accent);
 }
 
@@ -28,8 +34,17 @@ body.in-tab {
 }
 
 h1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0 0 10px;
   font-size: 16px;
+  color: #fff;
+}
+
+h1 img {
+  width: 24px;
+  height: 24px;
 }
 
 section {
@@ -263,4 +278,30 @@ body.no-background .bg-only {
   text-align: right;
   font-size: 12px;
   color: var(--muted);
+}
+/* ---- colour touches */
+
+#status {
+  color: #fff;
+}
+
+#save-romaji,
+#open-tab:hover {
+  color: var(--accent-light);
+}
+
+.timing output,
+.slider output {
+  color: var(--accent-light);
+  font-weight: 600;
+}
+
+kbd {
+  border-color: rgba(226, 70, 44, 0.45);
+  color: var(--accent-light);
+}
+
+.buttons button:hover,
+.back:hover {
+  border-color: var(--accent);
 }
