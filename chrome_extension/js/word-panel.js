@@ -59,7 +59,7 @@ var createWordPanel = function createWordPanel(owner, onClose) {
     const tags = $(".tags");
     tags.replaceChildren();
     if (w.name) tags.append(tag("name", "accent"));
-    else if (POS_NAMES[w.p]) tags.append(tag(POS_NAMES[w.p]));
+    else if (POS_NAMES[w.p]) tags.append(tag(POS_NAMES[w.p], posKind(POS_NAMES[w.p])));
 
     const base = w.b && w.b !== w.s ? w.b : "";
     $(".base").replaceChildren(...(base ? [text("Dictionary form "), ja(base), ...(w.bk && w.bk !== base ? [text(` (${w.bk})`)] : [])] : []));
@@ -117,7 +117,11 @@ var createWordPanel = function createWordPanel(owner, onClose) {
     const senses = document.createElement("ol");
     for (const [pos, glosses, notes] of entry.senses.slice(0, secondary ? 2 : 8)) {
       const li = document.createElement("li");
-      if (pos.length) li.append(span(pos.join(", "), "pos"));
+      if (pos.length) {
+        const chips = div("pos");
+        for (const label of pos) chips.append(tag(label, posKind(label)));
+        li.append(chips);
+      }
       li.append(span(glosses.join("; "), "gloss"));
       if (notes.length) li.append(span(notes.join(", "), "notes"));
       senses.append(li);
@@ -158,6 +162,15 @@ var createWordPanel = function createWordPanel(owner, onClose) {
   }
   const div = (cls) => Object.assign(document.createElement("div"), { className: cls });
   const tag = (t, kind = "") => span(t, `tag ${kind}`);
+  // A colour family for each kind of word, so nouns, verbs and so on are easy to tell apart.
+  function posKind(label) {
+    if (/verb|copula|auxiliary|transitive/.test(label)) return "verb";
+    if (/adjective|prenominal/.test(label)) return "adj";
+    if (/adverb/.test(label)) return "adv";
+    if (/particle|conjunction|prefix|suffix|counter/.test(label)) return "part";
+    if (/interjection|expression/.test(label)) return "expr";
+    return "noun";
+  }
   const note = (t) => Object.assign(div("note"), { textContent: t });
 
   return {
@@ -184,6 +197,9 @@ var PANEL_CSS = `
   z-index: 2147483647;
   width: clamp(300px, 26vw, 440px);
   pointer-events: none;
+  --torii: #e2462c;
+  --torii-light: #ff8a6e;
+  --blue: #3b82f6;
 }
 :host(.open) { pointer-events: auto; }
 .panel {
@@ -191,10 +207,10 @@ var PANEL_CSS = `
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 22px 22px 16px;
-  background: rgba(20, 20, 24, 0.94);
+  padding: 0 0 16px;
+  background: rgba(22, 20, 24, 0.95);
   backdrop-filter: blur(8px);
-  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  border-left: 1px solid rgba(226, 70, 44, 0.35);
   box-shadow: -12px 0 32px rgba(0, 0, 0, 0.45);
   color: #e4e4e7;
   font: 15px/1.5 system-ui, "Noto Sans", "Segoe UI", Arial, sans-serif;
@@ -203,7 +219,7 @@ var PANEL_CSS = `
   visibility: hidden;
   transition: transform 0.22s ease, visibility 0s linear 0.22s;
   scrollbar-width: thin;
-  scrollbar-color: #44444c transparent;
+  scrollbar-color: #5a3a36 transparent;
 }
 :host(.open) .panel {
   transform: none;
@@ -214,58 +230,79 @@ var PANEL_CSS = `
 [lang="ja"] { font-family: "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif; }
 .close {
   position: absolute;
-  top: 10px;
+  top: 12px;
   right: 12px;
   width: 32px;
   height: 32px;
   border: 0;
   border-radius: 50%;
-  background: transparent;
-  color: #9a9aa3;
+  background: rgba(0, 0, 0, 0.25);
+  color: #f1d6d0;
   font: 26px/1 system-ui, sans-serif;
   cursor: pointer;
 }
-.close:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
-header { padding-right: 28px; }
+.close:hover { background: var(--torii); color: #fff; }
+header {
+  padding: 22px 50px 18px 22px;
+  border-top: 4px solid var(--torii);
+  background: linear-gradient(160deg, rgba(226, 70, 44, 0.38) 0%, rgba(181, 42, 24, 0.16) 55%, rgba(59, 130, 246, 0.10) 100%);
+}
+section, footer { padding-left: 22px; padding-right: 22px; }
 .word { font-size: 38px; font-weight: 700; line-height: 1.2; color: #fff; word-break: break-all; }
-.romaji { margin-top: 2px; font-size: 18px; font-weight: 600; color: #7cb5ff; }
-.reading { font-size: 16px; color: #c4c4cc; }
+.romaji { margin-top: 2px; font-size: 18px; font-weight: 700; color: var(--torii-light); }
+.reading { font-size: 16px; color: #f3dcd6; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .tags:empty { display: none; }
 .tag {
+  display: inline-block;
   padding: 1px 8px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #c4c4cc;
   font-size: 12px;
+  background: rgba(96, 165, 250, 0.18);
+  color: #a8cbff;
 }
-.tag.accent { background: rgba(59, 130, 246, 0.25); color: #bcd6ff; }
-.tag.good { background: rgba(34, 197, 94, 0.18); color: #9be7b4; }
-.base { margin-top: 8px; font-size: 14px; color: #9a9aa3; }
+.tag.noun { background: rgba(96, 165, 250, 0.18); color: #a8cbff; }
+.tag.verb { background: rgba(52, 211, 153, 0.18); color: #8ef0c6; }
+.tag.adj { background: rgba(192, 132, 252, 0.20); color: #dcb8ff; }
+.tag.adv { background: rgba(45, 212, 191, 0.18); color: #8eeee0; }
+.tag.part { background: rgba(251, 191, 36, 0.18); color: #fcd77a; }
+.tag.expr { background: rgba(244, 114, 182, 0.18); color: #f9a8d4; }
+.tag.accent { background: var(--torii); color: #fff; }
+.tag.good { background: rgba(34, 197, 94, 0.22); color: #9be7b4; }
+.base { margin-top: 8px; font-size: 14px; color: #d4b8b2; }
 .base [lang="ja"] { color: #fff; font-size: 16px; }
 h2 {
-  margin: 20px 0 6px;
+  margin: 20px 0 8px;
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #85858f;
+  color: var(--torii-light);
 }
 .line p { margin: 0 0 2px; white-space: pre-line; }
 .line .ja { font-size: 17px; color: #fff; }
-.line .ro { font-size: 14px; color: #a1a1aa; }
-mark { background: rgba(59, 130, 246, 0.32); color: inherit; border-radius: 3px; padding: 0 1px; }
-.entry + .entry { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
-.entry.other { opacity: 0.8; }
+.line .ro { font-size: 14px; color: #b4b4bc; }
+.line {
+  margin: 16px 22px 0;
+  padding: 2px 14px 10px;
+  border-left: 3px solid var(--blue);
+  border-radius: 0 8px 8px 0;
+  background: rgba(59, 130, 246, 0.08);
+}
+.line h2 { margin-top: 10px; color: #8fb8ff; }
+mark { background: rgba(226, 70, 44, 0.45); color: #fff; border-radius: 3px; padding: 0 2px; }
+.entry + .entry { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(226, 70, 44, 0.25); }
+.entry.other { opacity: 0.82; }
 .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; }
 .headword { font-size: 20px; font-weight: 700; color: #fff; }
-.headreading { font-size: 15px; color: #c4c4cc; }
+.headreading { font-size: 15px; color: #f3dcd6; }
 ol { margin: 6px 0 0; padding-left: 22px; }
-li { margin: 4px 0; }
-li::marker { color: #85858f; }
-.pos { display: block; font-size: 12px; color: #85858f; }
-.gloss { color: #ececf0; }
-.notes { margin-left: 6px; font-size: 12px; font-style: italic; color: #9a9aa3; }
-.note { color: #9a9aa3; font-size: 14px; }
-footer { margin-top: 24px; font-size: 11px; color: #6b6b74; }
+li { margin: 6px 0; }
+li::marker { color: var(--torii-light); font-weight: 700; }
+.pos { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 2px; }
+.pos .tag { font-size: 11px; padding: 0 7px; }
+.gloss { color: #f4f4f6; }
+.notes { margin-left: 6px; font-size: 12px; font-style: italic; color: #c9a9a2; }
+.note { color: #b4b4bc; font-size: 14px; }
+footer { margin-top: 24px; font-size: 11px; color: #7a6a68; }
 `;
