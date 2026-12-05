@@ -20,7 +20,7 @@ Gojou Satoru
 
 6
 00:00:29,946 --> 00:00:32,198
-Jujutsu kousen de 1 nen wo tantou shiteru
+Jujutsu kousen de 1 nen o tantou shiteru
 
 7
 00:00:33,033 --> 00:00:36,995
@@ -181,7 +181,7 @@ Kokkurisaan kokkurisaan
 43
 00:04:22,637 --> 00:04:25,265
 Seito kaichou ga giri makeru
-ikimono wo oshiete kudasai
+ikimono o oshiete kudasai
 
 44
 00:04:26,182 --> 00:04:27,016
@@ -211,7 +211,7 @@ Katsudou jittai no nai kenkyuu kai ni wa
 50
 00:04:40,738 --> 00:04:43,533
 jizen tsuukoku no toori
-bushitsu wo akewatashite morau
+bushitsu o akewatashite morau
 
 51
 00:04:43,658 --> 00:04:45,159
@@ -219,7 +219,7 @@ Sassato taikyo shiro
 
 52
 00:04:45,285 --> 00:04:49,455
-Uchi no senpai hou wo
+Uchi no senpai hou o
 namete moraccha komaru na kaichou
 
 53
@@ -247,7 +247,7 @@ Ano kukkyou na ragaa man ga desu yo?
 
 58
 00:05:06,597 --> 00:05:09,434
-Jitsu wa karera ga taichou wo kuzusu chokuzen
+Jitsu wa karera ga taichou o kuzusu chokuzen
 
 59
 00:05:09,559 --> 00:05:10,393
@@ -256,7 +256,7 @@ Oo
 60
 00:05:10,977 --> 00:05:13,896
 Kimyou na monooto ya
-koe wo kiita sou desu
+koe o kiita sou desu
 
 61
 00:05:14,272 --> 00:05:17,358
@@ -286,7 +286,7 @@ ikizumatta Yoshida-san wa
 
 67
 00:05:29,495 --> 00:05:32,915
-yamikin ni te wo dashi
+yamikin ni te o dashi
 sono suji no soshiki ni mo nerawarete ita
 
 68
@@ -415,7 +415,7 @@ Niin
 
 96
 00:06:44,278 --> 00:06:45,613
-Nyuubu todoke wo kakikaeru no wa
+Nyuubu todoke o kakikaeru no wa
 
 97
 00:06:45,738 --> 00:06:47,949
@@ -547,12 +547,12 @@ torankara suki ni nagete ii zo
 
 126
 00:08:06,694 --> 00:08:09,989
-Suman na omae no senmongai wo
+Suman na omae no senmongai o
 aete eranda no wa
 
 127
 00:08:10,114 --> 00:08:11,657
-- ore no honki wo tsutae...
+- ore no honki o tsutae...
 - Fun
 
 128
@@ -736,7 +736,7 @@ mimai nante konee yo
 
 168
 00:10:10,234 --> 00:10:14,030
-Yoshi jaa hima na ore no hanashi wo kike
+Yoshi jaa hima na ore no hanashi o kike
 
 169
 00:10:14,155 --> 00:10:15,740
@@ -787,7 +787,7 @@ Ke yutori ga yo
 
 180
 00:10:52,151 --> 00:10:55,029
-Omae wa tsuyoikara hito wo tasukero
+Omae wa tsuyoikara hito o tasukero
 
 181
 00:10:55,154 --> 00:10:59,075
@@ -936,7 +936,7 @@ Nippon kokunai no fukakai na shisha
 
 215
 00:13:07,995 --> 00:13:11,415
-yukue fumeisha wa nen heikin 1 mannin wo koeru
+yukue fumeisha wa nen heikin 1 mannin o koeru
 
 216
 00:13:11,832 --> 00:13:14,793
@@ -974,7 +974,7 @@ Dakara ooku no gakkou nado ni
 
 224
 00:13:34,230 --> 00:13:37,107
-mayoke to shite no jubutsu wo
+mayoke to shite no jubutsu o
 hisoka ni oite ita
 
 225
@@ -992,11 +992,11 @@ Saigo made kike
 
 228
 00:13:44,823 --> 00:13:46,951
-Yori jaaku na jubutsu wo oku koto de
+Yori jaaku na jubutsu o oku koto de
 
 229
 00:13:47,076 --> 00:13:49,703
-hoka no noroi wo yosetsukenai gekidoku
+hoka no noroi o yosetsukenai gekidoku
 
 230
 00:13:49,828 --> 00:13:52,414
@@ -1008,7 +1008,7 @@ Toshitsuki to tomo ni fuuin ga yurumi
 
 232
 00:13:55,834 --> 00:13:59,880
-ima ya noroi wo maneki
+ima ya noroi o maneki
 koesaseru esa ni tenjita
 
 233
@@ -1089,7 +1089,7 @@ Dame! Fun'iki juushi yo
 
 251
 00:14:53,517 --> 00:14:56,270
-Suriru wo tanoshimu no ga okaken tamashii jan
+Suriru o tanoshimu no ga okaken tamashii jan
 
 252
 00:14:56,395 --> 00:14:59,189
@@ -1310,7 +1310,7 @@ Nan ga chigau?
 
 304
 00:17:41,518 --> 00:17:44,480
-Omae wa tsuyoikara hito wo tasukero
+Omae wa tsuyoikara hito o tasukero
 
 305
 00:17:45,189 --> 00:17:46,482
@@ -1341,7 +1341,7 @@ Tashika nina
 311
 00:18:15,010 --> 00:18:17,971
 Kuso ningengoto
-jubutsu wo torikomu ki ka!
+jubutsu o torikomu ki ka!
 
 312
 00:18:20,015 --> 00:18:20,933
@@ -1467,7 +1467,7 @@ Baka yuuna
 
 340
 00:19:50,606 --> 00:19:52,566
-Yori tsuyoi juryoku wo eru tame da
+Yori tsuyoi juryoku o eru tame da
 
 341
 00:19:52,691 --> 00:19:54,568
@@ -1564,7 +1564,7 @@ Kotchi wa kotchi de
 
 364
 00:21:11,478 --> 00:21:13,063
-Hito wo tasukero
+Hito o tasukero
 
 365
 00:21:13,188 --> 00:21:16,275
@@ -1600,7 +1600,7 @@ Umai no ka?
 372
 00:21:36,211 --> 00:21:39,506
 Baka yuuna
-yori tsuyoi juryoku wo eru tame da
+yori tsuyoi juryoku o eru tame da
 
 373
 00:21:39,965 --> 00:21:42,384
@@ -1740,7 +1740,7 @@ Itadori Yuuji
 
 405
 00:23:40,210 --> 00:23:42,337
-omae wo noroi to shite
+omae o noroi to shite
 
 406
 00:23:42,629 --> 00:23:43,922

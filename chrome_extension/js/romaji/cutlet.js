@@ -146,6 +146,7 @@ export class Cutlet {
     if (f.pos1 === "補助記号") return this.table[word.surface] ?? "";
     if (f.pos1 === "助詞" && f.pron === "ワ") return "wa";
     if (f.pos1 === "助詞" && f.pron === "エ") return "e";
+    if (f.pos1 === "助詞" && (word.surface === "を" || word.surface === "ヲ")) return "o";   // Hepburn: the object particle is "o"
     if (f.kana) return this.mapKana(kata2hira(f.kana));
     return word.surface;
   }

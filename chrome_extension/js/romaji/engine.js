@@ -42,7 +42,11 @@ export const READING_FIXES = {
 // Words the dictionary chops up badly: text -> romaji to use as-is (only when it starts a word).
 export const ROMAJI_FIXES = { なおさら: "naosara", ああ: "aa", うっす: "ussu", ウッス: "ussu", おっす: "ossu" };
 // Single words that should always be romanized a certain way.
-export const WORD_EXCEPTIONS = { 私: "watashi" };       // dictionary prefers the formal "watakushi"
+export const WORD_EXCEPTIONS = {
+  私: "watashi",           // dictionary prefers the formal "watakushi"
+  こんにちは: "konnichiwa", // greetings keep the particle は, said "wa"
+  こんばんは: "konbanwa",
+};
 
 // A short burst of kana ending in っ on its own (はっ, ぐはっ, クソッ) is a gasp or grunt.
 const INTERJECTION_RE = new RegExp(`(?<![${KANJI}${KANA}])([${KANA}]{1,4})[っッ](?![${KANJI}${KANA}])`, "gu");
