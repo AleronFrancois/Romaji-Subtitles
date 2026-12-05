@@ -5,6 +5,7 @@
 var ROMAJI_DEFAULTS = {
   enabled: true,
   offset: 0,
+  pauseOnClick: true,         // clicking a word to look it up pauses the video until the panel closes
 
   size: 100,
   bottom: 8,

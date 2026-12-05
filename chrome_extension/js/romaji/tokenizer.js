@@ -87,6 +87,11 @@ export function makeTagger(linderaTokenizer) {
           pos1: d[0] || "",
           pos2: d[1] || "",
           lemma: field(7),
+          // For looking words up: the dictionary form as usually written (帰っ -> 帰る; lemma
+          // can be a variant, 返る) and its reading, plus the lemma's reading.
+          base: field(10),
+          baseKana: isUnk ? "" : readingKana(field(10), field(11), field(6)),
+          lemmaKana: field(6),
           pron,
           kana: isUnk ? "" : readingKana(field(8), pron, field(6)),
         },

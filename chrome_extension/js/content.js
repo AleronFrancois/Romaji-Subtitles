@@ -5,7 +5,8 @@
 
   const DEFAULTS = ROMAJI_DEFAULTS;                 // from settings.js
   const me = Math.random().toString(36).slice(2);   // id for this copy of the script
-  let cues = [];                                    // [startSeconds, endSeconds, text], sorted by start
+  let cues = [];                                    // [startSeconds, endSeconds, text, extra?], sorted by start
+  let words = [];                                   // what each clickable word is (see romaji/index.js)
   let settings = { ...DEFAULTS };
   let video = null;
   let box = null;
@@ -16,6 +17,8 @@
   let stopped = false;
   let controlsTop = null;                           // top edge of the player's visible controls, or null
   let lastControlsCheck = 0;
+  let panel = null;                                 // the word meaning panel (word-panel.js)
+  let pausedForPanel = false;                       // we paused the video when the panel opened
 
   // ---------------------------------------------------------------- one copy at a time
 
@@ -26,7 +29,8 @@
   const guard = document.getElementById("romaji-subs-guard") || document.createElement("style");
   guard.id = "romaji-subs-guard";
   guard.textContent =
-    `.romaji-subs-box:not([data-owner="${me}"]), .romaji-subs-toast:not([data-owner="${me}"])` +
+    `.romaji-subs-box:not([data-owner="${me}"]), .romaji-subs-toast:not([data-owner="${me}"]),` +
+    ` .romaji-subs-panel:not([data-owner="${me}"])` +
     " { display: none !important; }";
   (document.head || document.documentElement).append(guard);
 
@@ -39,6 +43,7 @@
     clearInterval(finder);
     if (box) box.remove();
     if (toast) toast.remove();
+    if (panel) panel.host.remove();
     window.removeEventListener("keydown", onKey, true);
     document.removeEventListener("fullscreenchange", onFullscreen);
     try {
@@ -70,6 +75,8 @@
   function apply(data, announce) {
     if ("subs" in data) {
       cues = (data.subs && data.subs.cues) || [];
+      words = (data.subs && data.subs.words) || [];
+      if (panel) panel.close();
       if (announce && data.subs && video) flash(`Loaded ${data.subs.name}`);
     }
     if ("settings" in data) settings = { ...DEFAULTS, ...(data.settings || {}) };
@@ -105,6 +112,7 @@
     if (!alive()) return stop();
     const v = biggestVideo();
     if (v !== video) {
+      if (panel) panel.close();
       video = v;
       shown = null;
     }
@@ -127,10 +135,12 @@
       toast = document.createElement("div");
       toast.className = "romaji-subs-toast";
       toast.dataset.owner = me;
+      panel = createWordPanel(me, onPanelClosed);    // from word-panel.js
+      listenForWordClicks();
     }
     const fs = document.fullscreenElement;
     const parent = fs && fs.tagName !== "VIDEO" ? fs : document.body;
-    if (box.parentNode !== parent) parent.append(box, toast);
+    if (box.parentNode !== parent) parent.append(box, toast, panel.host);
   }
 
   function onFullscreen() {
@@ -149,25 +159,17 @@
     const lines = [];
     if (settings.enabled && cues.length) {
       const t = video.currentTime - settings.offset;
-      for (const [start, end, text] of cues) {
+      for (let i = 0; i < cues.length; i++) {
+        const [start, end] = cues[i];
         if (start > t) break;
-        if (t < end) lines.push(text);              // several lines show when people talk over each other
+        if (t < end) lines.push(i);                 // several lines show when people talk over each other
       }
     }
 
-    const text = lines.join("\n\n");
+    const text = lines.map((i) => cues[i][2]).join("\n\n");
     if (text !== shown) {
       shown = text;
-      box.replaceChildren(
-        ...lines.map((line) => {
-          const cue = document.createElement("div");
-          cue.className = "romaji-subs-cue";
-          const span = document.createElement("span");
-          span.textContent = line;
-          cue.append(span);
-          return cue;
-        })
-      );
+      box.replaceChildren(...lines.map(drawCue));
       box.style.display = text ? "block" : "none";
     }
 
@@ -179,6 +181,32 @@
       }
       place();
     }
+  }
+
+  // One cue. Converted files know which romaji came from which Japanese word, and those
+  // words become clickable (content.css styles them).
+  function drawCue(index) {
+    const [, , text, extra] = cues[index];
+    const cue = document.createElement("div");
+    cue.className = "romaji-subs-cue";
+    const span = document.createElement("span");
+    let last = 0;
+    for (const [start, end, id] of (extra && extra.w) || []) {
+      if (start < last || !words[id]) continue;
+      span.append(text.slice(last, start));
+      const word = document.createElement("span");
+      word.className = "romaji-subs-word";
+      word.textContent = word.dataset.text = text.slice(start, end);
+      word.dataset.cue = index;
+      word.dataset.at = start;
+      word.dataset.word = id;
+      if (isSelected(word)) word.classList.add("is-selected");
+      span.append(word);
+      last = end;
+    }
+    span.append(text.slice(last));
+    cue.append(span);
+    return cue;
   }
 
   // Sit the text over the bottom of the video and scale it with the video's size,
@@ -237,10 +265,81 @@
     toastTimer = setTimeout(() => (toast.style.display = "none"), 1800);
   }
 
+  // ---------------------------------------------------------------- looking words up
+
+  function listenForWordClicks() {
+    // The player under the subtitles would take these as play/pause and fullscreen.
+    for (const type of ["pointerdown", "pointerup", "mousedown", "mouseup", "dblclick"]) {
+      box.addEventListener(type, (e) => {
+        if (e.target.closest(".romaji-subs-word")) e.stopPropagation();
+      });
+    }
+    box.addEventListener("click", (e) => {
+      const el = e.target.closest(".romaji-subs-word");
+      if (!el) return;
+      e.stopPropagation();
+      e.preventDefault();
+      openWord(el);
+    });
+  }
+
+  function openWord(el) {
+    const index = Number(el.dataset.cue);
+    const word = words[Number(el.dataset.word)];
+    const [, , text, extra] = cues[index];
+    const card = {
+      word,
+      romaji: el.dataset.text,
+      romajiAt: Number(el.dataset.at),
+      line: { ja: (extra && extra.ja) || "", romaji: text },
+      cue: index,
+      time: video ? video.currentTime : 0,
+      source: location.hostname,
+    };
+    if (settings.pauseOnClick && video && !video.paused) {
+      video.pause();
+      pausedForPanel = true;
+    }
+    panel.show(card);
+    for (const other of box.querySelectorAll(".romaji-subs-word.is-selected")) other.classList.remove("is-selected");
+    el.classList.add("is-selected");
+
+    try {
+      chrome.runtime.sendMessage({ type: "romaji-define", word }, (reply) => {
+        if (chrome.runtime.lastError) return panel.showEntries(card, null, chrome.runtime.lastError.message);
+        if (!reply || !reply.ok) return panel.showEntries(card, null, (reply && reply.message) || "no answer");
+        panel.showEntries(card, reply.entries);
+      });
+    } catch (err) {
+      panel.showEntries(card, null, "the extension was reloaded; refresh this page");
+    }
+  }
+
+  function isSelected(el) {
+    const card = panel && panel.current();
+    return Boolean(card) && card.cue === Number(el.dataset.cue) && card.romajiAt === Number(el.dataset.at);
+  }
+
+  function onPanelClosed() {
+    for (const el of box.querySelectorAll(".romaji-subs-word.is-selected")) el.classList.remove("is-selected");
+    if (pausedForPanel && video && video.paused) {
+      const playing = video.play();
+      if (playing) playing.catch(() => {});
+    }
+    pausedForPanel = false;
+  }
+
   // ---------------------------------------------------------------- keyboard
 
+  // Esc closes the word panel.
   // Alt+R shows or hides the romaji. Alt+[ and Alt+] move the timing by a quarter second.
   function onKey(e) {
+    if (e.key === "Escape" && panel && panel.isOpen()) {
+      panel.close();                                // in fullscreen the browser also leaves fullscreen
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     if (!e.altKey || e.ctrlKey || e.metaKey || !video) return;
     if (e.code === "KeyR") {
       settings.enabled = !settings.enabled;

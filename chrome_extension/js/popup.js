@@ -52,7 +52,7 @@ async function ensurePageScript() {
 
   const inject = async (target) => {
     await chrome.scripting.insertCSS({ target, files: ["style/content.css"] });
-    await chrome.scripting.executeScript({ target, files: ["js/settings.js", "js/content.js"] });
+    await chrome.scripting.executeScript({ target, files: ["js/settings.js", "js/word-panel.js", "js/content.js"] });
   };
   try {
     await inject({ tabId: tab.id, allFrames: true });
@@ -143,13 +143,17 @@ function showSubs(subs) {
 
 function showMain() {
   $("enabled").checked = saved.enabled;
+  $("pauseOnClick").checked = saved.pauseOnClick;
   const sign = saved.offset > 0 ? "+" : "";
   $("offset-value").textContent = `${sign}${saved.offset.toFixed(2)} s`;
 }
 
-// Show romaji and Timing take effect straight away.
+// Show romaji, Pause and Timing take effect straight away.
 $("enabled").addEventListener("change", (e) => {
   saveSettings({ ...saved, enabled: e.target.checked });
+});
+$("pauseOnClick").addEventListener("change", (e) => {
+  saveSettings({ ...saved, pauseOnClick: e.target.checked });
 });
 
 for (const button of document.querySelectorAll("button[data-step]")) {

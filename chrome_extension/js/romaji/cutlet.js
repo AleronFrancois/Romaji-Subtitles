@@ -58,10 +58,16 @@ export class Cutlet {
   }
 
   romaji(text, capitalize = true) {
-    if (!text) return "";
+    return this.romajiDetailed(text, capitalize).text;
+  }
+
+  // Like romaji(), but also returns the dictionary words and their romaji tokens
+  // (words[i] became tokens[i]), so the caller can tell which word made which romaji.
+  romajiDetailed(text, capitalize = true) {
+    if (!text) return { text: "", words: [], tokens: [] };
     const words = this.tagger(text.normalize("NFKC"));
     const tokens = this.romajiTokens(words, capitalize);
-    return tokens.map((t) => t.surface + (t.space ? " " : "")).join("").trim();
+    return { text: tokens.map((t) => t.surface + (t.space ? " " : "")).join("").trim(), words, tokens };
   }
 
   romajiTokens(words, capitalize = true) {

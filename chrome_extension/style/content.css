@@ -18,7 +18,7 @@
   margin-top: 0.35em;
 }
 
-.romaji-subs-cue span {
+.romaji-subs-cue > span {
   white-space: pre-line;
   padding: 0.05em 0.35em;
   border-radius: 0.15em;
@@ -43,4 +43,41 @@
   background: rgba(0, 0, 0, 0.75);
   color: #fff;
   font: 600 15px/1.4 "Noto Sans", Arial, sans-serif;
+}
+
+/* ---- clickable words (converted files only). Hovering makes a word bold, lifts it a little
+   and puts a soft highlight under it. The word's box is always as wide as its bold version
+   (the hidden ::after copy), so going bold never pushes the words next to it. */
+
+.romaji-subs-word {
+  display: inline-grid;
+  justify-items: center;
+  pointer-events: auto;
+  cursor: pointer;
+  /* A little room around the highlight; the negative margin keeps the spacing the same. */
+  padding: 0 0.12em;
+  margin: 0 -0.12em;
+  border-radius: 0.18em;
+  transform-origin: 50% 85%;
+  transition: transform 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.romaji-subs-word::after {
+  content: attr(data-text);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 800;
+}
+
+.romaji-subs-word:hover,
+.romaji-subs-word.is-selected {
+  font-weight: 800;
+  transform: scale(1.08);
+  background-color: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 -0.09em 0 #7cb5ff;
+}
+
+.romaji-subs-word.is-selected {
+  background-color: rgba(59, 130, 246, 0.35);
 }

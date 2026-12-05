@@ -18,7 +18,7 @@
         Choose .srt file
         <input type="file" id="file" accept=".srt">
       </label>
-      <p class="hint">Japanese .srt files are turned into romaji for you. Romaji .srt files load as they are.</p>
+      <p class="hint">Japanese .srt files are turned into romaji for you, and you can click any word on the video to see what it means. Romaji .srt files load as they are, without word lookup.</p>
       <a href="#" id="save-romaji" hidden>Save the romaji .srt</a>
       <a href="#" id="open-tab">File picker closing this popup? Open it in a tab</a>
     </section>
@@ -26,6 +26,9 @@
     <section>
       <label class="check">
         <input type="checkbox" id="enabled"> Show romaji
+      </label>
+      <label class="check">
+        <input type="checkbox" id="pauseOnClick"> Pause the video when I click a word
       </label>
 
       <div class="timing">

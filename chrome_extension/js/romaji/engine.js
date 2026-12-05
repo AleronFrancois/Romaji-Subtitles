@@ -241,12 +241,19 @@ export class Romanizer {
   // -- one line
 
   toRomaji(text, capitalizeFirst = true) {
+    return this.toRomajiWords(text, capitalizeFirst).text;
+  }
+
+  // The romaji for one line, plus where each Japanese word ended up in it:
+  // { text, spans: [[start, end, word]] } with word as made by wordInfo().
+  toRomajiWords(text, capitalizeFirst = true) {
     // Names (and a few fixed words) are swapped for placeholders like "Zqxaab" so the
     // romanizer treats each as one word; their romaji is put back in at the end.
+    // Each placeholder also remembers the Japanese it stands for.
     const slots = new Map();
-    const addSlot = (romaji) => {
+    const addSlot = (romaji, word) => {
       const key = placeholder(slots.size);
-      slots.set(key.toLowerCase(), romaji);
+      slots.set(key.toLowerCase(), { romaji, word });
       return key;
     };
     const after = (match, offset, string) => string.slice(offset + match.length);
@@ -256,7 +263,9 @@ export class Romanizer {
       const reading = kata2hira(kana);
       const target = this.rubyTarget(kanji, reading);
       const prefix = kanji.slice(0, kanji.length - target.length);
-      if (isNamePosition(after(m, offset, string))) return prefix + addSlot(this.nameRomaji(target, reading));
+      if (isNamePosition(after(m, offset, string))) {
+        return prefix + addSlot(this.nameRomaji(target, reading), { s: target, k: reading, name: true });
+      }
       if (this.dictReading(target) === reading) return kanji;
       return prefix + reading;                     // slang/inflected reading, this spot only
     });
@@ -266,16 +275,21 @@ export class Romanizer {
       if (!isNamePosition(after(run, offset, string))) return run;
       const [pieces, title] = this.splitIntoNames(run);
       if (!pieces.length) return run;
-      return pieces.map((p) => addSlot(this.nameRomaji(p, this.names.get(p)))).join("") + title;
+      return pieces.map((p) => {
+        const reading = this.names.get(p);
+        return addSlot(this.nameRomaji(p, reading), { s: p, k: reading, name: true });
+      }).join("") + title;
     });
 
     // 3. known dictionary mistakes, and gasps like はっ / ぐはっ
     for (const [word, kana] of Object.entries(READING_FIXES)) text = text.replaceAll(word, kana);
     for (const [word, roma] of Object.entries(ROMAJI_FIXES)) {
       const re = new RegExp(`(?<![${KANJI}${KANA}])${word}`, "gu");
-      text = text.replace(re, (m, offset, string) => (isNamePosition(after(m, offset, string)) ? addSlot(roma) : m));
+      text = text.replace(re, (m, offset, string) =>
+        (isNamePosition(after(m, offset, string)) ? addSlot(roma, { s: m, k: kata2hira(m) }) : m));
     }
-    text = text.replace(INTERJECTION_RE, (m, kana) => addSlot(this.katsu.mapKana(kata2hira(kana))));
+    text = text.replace(INTERJECTION_RE, (m, kana) =>
+      addSlot(this.katsu.mapKana(kata2hira(kana)), { s: m, k: kata2hira(m), p: "感動詞" }));
     // keep placeholders from running into each other or into English letters
     text = text.replace(/(?<=[A-Za-z0-9])(?=Zqx[a-z]{3})|(?<=Zqx[a-z]{3})(?=[A-Za-z0-9])/g, " ");
 
@@ -286,16 +300,33 @@ export class Romanizer {
       .replaceAll("〜", "~");
     text = text.replace(TRAILING_SOKUON_RE, "");
     text = text.replace(/\s+/gu, " ").trim();
-    if (!text) return "";
+    if (!text) return { text: "", spans: [] };
 
     // 5. romanize, then put the names back in
-    let out = this.katsu.romaji(text, capitalizeFirst);
-    out = out.replace(PLACEHOLDER_RE, (m) => slots.get(m.toLowerCase()) ?? m);
+    const unslot = (s) => s.replace(PLACEHOLDER_RE, (m) => slots.get(m.toLowerCase())?.romaji ?? m);
+    const done = this.katsu.romajiDetailed(text, capitalizeFirst);
+    let out = unslot(done.text);
     out = out.replace(/\s+([!?.,~」)])/gu, "$1");
     out = out.replace(/\s+/gu, " ").trim();
     out = out.replace(/([!?]\s+)([a-z])/g, (m, a, b) => a + b.toUpperCase());
     if (capitalizeFirst) out = capitalize(out);
-    return out;
+
+    // 6. find each word's romaji in the finished line. The steps above only change spaces and
+    // capital letters, so the words appear in order with nothing but spaces between them.
+    const spans = [];
+    const lower = out.toLowerCase();
+    let cursor = 0;
+    done.words.forEach((word, i) => {
+      const roma = unslot(done.tokens[i].surface).toLowerCase();
+      if (!roma) return;
+      const at = lower.indexOf(roma, cursor);
+      if (at < 0 || lower.slice(cursor, at).trim()) return;
+      cursor = at + roma.length;
+      const slot = slots.get(word.surface.toLowerCase());
+      const info = slot ? slot.word : wordInfo(word);
+      if (info) spans.push([at, cursor, info]);
+    });
+    return { text: out, spans };
   }
 
   // -- one file
@@ -323,18 +354,27 @@ export class Romanizer {
 
       const dialogue = parts.slice(1).some(([, turn]) => turn);
       const lines = [];
+      const spans = [];                                  // per line, where each word's romaji is
       parts.forEach(([body, turn], i) => {
         const cap = i === 0 ? !continues : turn || SENTENCE_END.some((e) => parts[i - 1][0].endsWith(e));
-        let romaji = this.toRomaji(body, cap);
+        let { text: romaji, spans: lineSpans } = this.toRomajiWords(body, cap);
         if (!romaji) return;
-        if (dialogue && (i === 0 || turn)) romaji = "- " + romaji;
+        if (dialogue && (i === 0 || turn)) {
+          romaji = "- " + romaji;
+          lineSpans = lineSpans.map(([a, b, w]) => [a + 2, b + 2, w]);
+        }
         lines.push(romaji);
+        spans.push(lineSpans);
       });
       const lastBody = parts[parts.length - 1][0];
       continues = lastBody.endsWith("―") || lastBody.endsWith("—");
       if (lines.length) {
+        // `words` is for the video page (click a word to look it up); it describes `lines`
+        // as they are before the position tag goes on, and isn't written to the .srt.
+        const japanese = parts.map(([body]) => body.replace(RUBY_RE, "$1")).join("\n");
+        const words = { lines: [...lines], spans, japanese };
         lines[0] = position + lines[0];
-        result.push({ start: cue.start, end: cue.end, lines });
+        result.push({ start: cue.start, end: cue.end, lines, words });
       }
     }
     return result;
@@ -359,6 +399,27 @@ export function mergeRepeats(cues) {
   }
   merged.sort((a, b) => a.start - b.start || a.end - b.end);
   return merged;
+}
+
+// What the video page needs to look a word up: what was written (s), the reading as said
+// here (k), the part of speech (p), the dictionary form (b) and its reading (bk), and UniDic's
+// lemma (l, lk) when that is spelled differently (帰る's lemma is 返る). Fields equal to the
+// written word are left out. Null for punctuation and anything that isn't Japanese.
+export function wordInfo(word) {
+  if (!JAPANESE_RE.test(word.surface) || word.feature.pos1 === "補助記号") return null;
+  const f = word.feature;
+  const info = { s: word.surface };
+  if (f.kana) info.k = kata2hira(f.kana);
+  if (f.pos1) info.p = f.pos1;
+  const base = f.base || word.surface;
+  if (base !== word.surface) info.b = base;
+  if (f.baseKana && kata2hira(f.baseKana) !== info.k) info.bk = kata2hira(f.baseKana);
+  const lemma = (f.lemma || "").split("-")[0];       // UniDic adds the source word to loanwords: パン-pao
+  if (lemma && lemma !== base) {
+    info.l = lemma;
+    if (f.lemmaKana) info.lk = kata2hira(f.lemmaKana);
+  }
+  return info;
 }
 
 // Lines in the output that still contain Japanese the dictionary couldn't read.
