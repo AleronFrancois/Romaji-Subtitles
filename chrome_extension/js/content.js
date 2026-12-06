@@ -135,7 +135,7 @@
       toast = document.createElement("div");
       toast.className = "romaji-subs-toast";
       toast.dataset.owner = me;
-      panel = createWordPanel(me, onPanelClosed);    // from word-panel.js
+      panel = createWordPanel(me, onPanelClosed, speak);   // from word-panel.js
       listenForWordClicks();
     }
     const fs = document.fullscreenElement;
@@ -284,6 +284,11 @@
   }
 
   function openWord(el) {
+    // Clicking the word that's already open closes the panel again.
+    if (panel.isOpen() && isSelected(el)) {
+      panel.close();
+      return;
+    }
     const index = Number(el.dataset.cue);
     const word = words[Number(el.dataset.word)];
     const [, , text, extra] = cues[index];
@@ -314,6 +319,35 @@
       panel.showEntries(card, null, "the extension was reloaded; refresh this page");
     }
   }
+
+  // Says Japanese text aloud. A Japanese voice built into Chrome or the system is used when
+  // there is one; otherwise the extension plays Google Translate's voice (see background.js).
+  function speak(text) {
+    const synth = window.speechSynthesis;
+    const voice = synth && synth.getVoices().find((v) => /^ja\b/i.test(v.lang.replace("_", "-")));
+    if (voice) {
+      return new Promise((resolve) => {
+        synth.cancel();
+        const say = new SpeechSynthesisUtterance(text);
+        say.voice = voice;
+        say.lang = "ja-JP";
+        say.rate = 0.9;
+        say.onend = say.onerror = resolve;
+        synth.speak(say);
+      });
+    }
+    return new Promise((resolve, reject) => {
+      chrome.runtime.sendMessage({ type: "romaji-speak", text }, (reply) => {
+        if (chrome.runtime.lastError || !reply || !reply.ok) {
+          reject((reply && reply.message) || (chrome.runtime.lastError && chrome.runtime.lastError.message));
+        } else {
+          resolve();
+        }
+      });
+    });
+  }
+  // Chrome fills in the voice list a moment after the page loads.
+  if (window.speechSynthesis) window.speechSynthesis.getVoices();
 
   function isSelected(el) {
     const card = panel && panel.current();
