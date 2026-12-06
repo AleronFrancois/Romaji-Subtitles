@@ -4,7 +4,8 @@
 // fullscreen element so it still shows in fullscreen.
 // (`var` so the popup can safely load this file into a page a second time.)
 
-var createWordPanel = function createWordPanel(owner, onClose) {
+// onSpeak(text) says Japanese text aloud and returns a Promise that settles when it's done.
+var createWordPanel = function createWordPanel(owner, onClose, onSpeak) {
   "use strict";
 
   const host = document.createElement("div");
@@ -15,14 +16,17 @@ var createWordPanel = function createWordPanel(owner, onClose) {
     <aside class="panel" role="dialog" aria-label="Word meaning" tabindex="-1">
       <button class="close" title="Close (Esc)" aria-label="Close">&times;</button>
       <header>
-        <div class="word" lang="ja"></div>
+        <div class="word-row">
+          <div class="word" lang="ja"></div>
+          <button class="speak speak-word" title="Hear the word" aria-label="Hear the word">${SPEAKER_SVG}</button>
+        </div>
         <div class="romaji"></div>
         <div class="reading" lang="ja"></div>
         <div class="tags"></div>
         <div class="base"></div>
       </header>
       <section class="line">
-        <h2>In this line</h2>
+        <h2>In this line <button class="speak speak-line" title="Hear the whole line" aria-label="Hear the whole line">${SPEAKER_SVG}</button></h2>
         <p class="ja" lang="ja"></p>
         <p class="ro"></p>
       </section>
@@ -39,8 +43,40 @@ var createWordPanel = function createWordPanel(owner, onClose) {
 
   // Keep clicks, double clicks and scrolling in the panel away from the video player,
   // which would otherwise pause, play or go fullscreen.
-  for (const type of ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick", "wheel", "contextmenu"]) {
+  // Selecting and copying text counts too: sites like Netflix cancel selectstart and copy.
+  for (const type of ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick", "wheel",
+    "contextmenu", "selectstart", "copy"]) {
     host.addEventListener(type, (e) => e.stopPropagation());
+  }
+  // Sites can also turn selection off for the whole page with user-select: none.
+  host.style.setProperty("user-select", "text", "important");
+  host.style.setProperty("-webkit-user-select", "text", "important");
+
+  // Ctrl+C copies what's selected in the panel. The selection lives inside the shadow root, so
+  // copy it by hand in case the site's own key handling gets in the way.
+  document.addEventListener("keydown", (e) => {
+    if (!open || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "c") return;
+    const selected = (root.getSelection ? root.getSelection() : document.getSelection()).toString();
+    if (!selected) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    const copied = navigator.clipboard ? navigator.clipboard.writeText(selected) : Promise.reject();
+    copied.catch(() => document.execCommand("copy"));
+  }, true);
+
+  for (const [selector, what] of [[".speak-word", "word"], [".speak-line", "line"]]) {
+    const button = $(selector);
+    button.addEventListener("click", () => {
+      if (!current) return;
+      const w = current.word;
+      // The reading is spoken for a single word, so the voice can't misread the kanji.
+      const text = what === "word" ? (w.k || w.s) : current.line.ja.replace(/\n/g, "、");
+      if (!text) return;
+      button.classList.add("playing");
+      Promise.resolve(onSpeak(text))
+        .catch((err) => console.warn("Romaji Subtitles: couldn't play audio", err))
+        .finally(() => button.classList.remove("playing"));
+    });
   }
   $(".close").addEventListener("click", () => close());
 
@@ -183,6 +219,8 @@ var createWordPanel = function createWordPanel(owner, onClose) {
   };
 };
 
+var SPEAKER_SVG = '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06A9 9 0 0 0 14 3.23z"/></svg>';
+
 var POS_NAMES = {
   名詞: "noun", 代名詞: "pronoun", 動詞: "verb", 形容詞: "i-adjective", 形状詞: "na-adjective",
   副詞: "adverb", 連体詞: "pre-noun adjectival", 接続詞: "conjunction", 感動詞: "interjection",
@@ -227,6 +265,40 @@ var PANEL_CSS = `
   transition: transform 0.22s ease;
 }
 [hidden] { display: none !important; }
+.panel, .panel * { user-select: text; -webkit-user-select: text; }
+button, button * { user-select: none; -webkit-user-select: none; }
+::selection { background: rgba(226, 70, 44, 0.55); color: #fff; }
+.word-row { display: flex; align-items: center; gap: 12px; }
+.speak {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--torii);
+  color: #fff;
+  font-size: 20px;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(226, 70, 44, 0.45);
+  transition: transform 0.12s ease, background-color 0.12s ease;
+}
+.speak:hover { background: #f05a3f; transform: scale(1.08); }
+.speak.playing { animation: pulse 0.9s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(226, 70, 44, 0.25); } }
+h2 .speak {
+  width: 24px;
+  height: 24px;
+  margin-left: 6px;
+  font-size: 13px;
+  vertical-align: middle;
+  background: var(--blue);
+  box-shadow: none;
+}
+h2 .speak:hover { background: #5b97f8; }
 [lang="ja"] { font-family: "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif; }
 .close {
   position: absolute;

@@ -22,8 +22,37 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     );
     return true;
   }
+  // Pronunciation, when the video page has no Japanese voice of its own: played in an
+  // offscreen page (offscreen.html), since a service worker can't play audio.
+  if (message?.type === "romaji-speak") {
+    playSpeech(message.text).then(
+      () => reply({ ok: true }),
+      (err) => reply({ ok: false, message: String(err?.message || err) })
+    );
+    return true;
+  }
   return false;
 });
+
+let offscreenReady = null;
+
+async function playSpeech(text) {
+  if (!offscreenReady) {
+    offscreenReady = chrome.offscreen.createDocument({
+      url: "offscreen.html",
+      reasons: ["AUDIO_PLAYBACK"],
+      justification: "Play the pronunciation of a subtitle word",
+    }).catch((err) => {
+      if (!String(err?.message).includes("Only a single offscreen")) {
+        offscreenReady = null;
+        throw err;
+      }
+    });
+  }
+  await offscreenReady;
+  const reply = await chrome.runtime.sendMessage({ type: "romaji-play", text });
+  if (!reply?.ok) throw new Error(reply?.message || "no audio");
+}
 
 async function convert(fileName, text) {
   await chrome.storage.local.set({ converting: fileName, convertError: null });
